@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/twostone/meal-planner/compare/v0.24.0...v0.24.1) (2026-11-28)
+
+
+### Behoben
+
+* **katalog:** Teilen in der Android-App lädt die Datei herunter ([#116](https://github.com/twostone/meal-planner/issues/116)) ([0a92120](https://github.com/twostone/meal-planner/commit/0a9212081cc99c4a240033254f9acf058c2e4b6f))
+
 ## [0.24.0](https://github.com/twostone/meal-planner/compare/v0.23.0...v0.24.0) (2026-11-28)
 
 
