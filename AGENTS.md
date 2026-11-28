@@ -797,9 +797,12 @@ Rezept-Text einfügen und per KI zerlegen sowie Portionen umrechnen (beides am 1
 - Die Einkaufsliste ist nur gegen eine Fake-Core-API getestet, **nicht gegen Bring in HA**: offen sind die Antwortform von
   `todo.get_items` über die REST-API, ob Bring die `description` als Spezifikation zeigt, `supported_features` der
   Bring-Entitäten und wie lange 20 bis 30 `add_item` nacheinander dauern (Bring aktualisiert nach jedem Artikel).
-- Rezepte teilen ist nur gegen Tests und im Desktop-Chromium (Screenshots) geprüft, **nicht in der Companion-App**:
-  offen sind `navigator.share` mit Datei im Ingress-iframe (Android/iOS), der Download-Rückfall per Blob-URL in der
-  WebView und die Dateiauswahl für den Import.
+- Rezepte teilen in der Companion-App: **Android** (getestet 28.11.2026) zeigt kein Teilen-Menü, die WebView kennt
+  `navigator.share` nicht. Es greift der Download per Blob-URL; die App (ab 2025.7.2, home-assistant/android#5515) liest
+  die URL erst nach dem Klick per XHR und speichert sie in „Downloads“. Deshalb wird die URL erst nach
+  `BLOB_URL_LIFETIME_MS` (60 s) freigegeben (vorher sofort: es kam nichts an). Ob der Download damit am Gerät klappt, ist
+  ungeprüft, ebenso ob das Hauptdokument die Blob-URL aus dem Ingress-iframe lesen darf. Scheitert es, ist der nächste
+  Schritt ein Weg ohne Datei (Zwischenablage). iOS und die Dateiauswahl für den Import sind ungeprüft.
 - Der Dunkelmodus folgt bei „Automatisch“ dem Gerät bzw. Browser, nicht dem HA-Theme (im Ingress-iframe nicht lesbar); dafür gibt es den Schalter. In der Companion-App nicht geprüft.
 - Der MCP-Server ist nur gegen Tests (Fake-Verifier, nachgebauter HA-WebSocket, SDK-Client) geprüft, **nicht am echten
   System**: offen sind der OAuth-Ablauf von claude.ai und Claude Code gegen Home Assistant, ob `ws://homeassistant:8123` aus
