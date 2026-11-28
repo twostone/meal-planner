@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { exportDishes, imageSrc, listDishesWithIngredient, listIngredientNames } from "./api";
   import Icon from "./Icon.svelte";
-  import { addDishToPlan, app, openDishSheet, openImport, openRecipe, showError } from "./store.svelte";
+  import { addDishToPlan, app, openDishSheet, openImport, openRecipe, showError, showInfo } from "./store.svelte";
   import { groupByInitial, sameTag } from "./util";
 
   let s = $state("");
@@ -97,7 +97,10 @@
           if (!(e instanceof DOMException && e.name === "AbortError")) throw e; // the user closed the share menu
           return;
         }
-      } else download(file);
+      } else {
+        download(file);
+        showInfo("Datei wird im Ordner „Downloads“ gespeichert. Von dort mit dem Messenger teilen.");
+      }
       stopSelecting();
     } catch (e) {
       showError(e);
@@ -105,11 +108,14 @@
       sharing = false;
     }
   }
+  // The Android companion app has no share menu in its WebView; it saves a blob download by reading the URL itself,
+  // after the click and asynchronously (home-assistant/android#5515). Revoked at once, the URL is gone by then.
+  const BLOB_URL_LIFETIME_MS = 60_000;
   function download(file: File) {
     const href = URL.createObjectURL(file);
     const a = Object.assign(document.createElement("a"), { href, download: file.name });
     a.click();
-    URL.revokeObjectURL(href);
+    setTimeout(() => URL.revokeObjectURL(href), BLOB_URL_LIFETIME_MS);
   }
 
   // The file is only parsed here; the server checks its content in the import sheet.

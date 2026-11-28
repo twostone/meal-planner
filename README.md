@@ -52,7 +52,9 @@ dieselbe Liste.
   immer“ markieren. „Umbenennen …“ ändert eine Zutat in allen Rezepten; heißt sie danach wie eine vorhandene („Knoblauchzehe“ ->
   „Knoblauch“), werden beide zusammengeführt.
 - Rezepte teilen: Im Katalog wählt man unter „Teilen …“ Gerichte aus (oder mit „Alle“ eine ganze Kategorie) und schickt
-  sie als Datei weiter, auf dem Handy über das Teilen-Menü (z. B. in einen Messenger), sonst als Download. Eine andere
+  sie als Datei weiter, über das Teilen-Menü (z. B. in einen Messenger), wo der Browser es anbietet, sonst als Download.
+  In der Android-Companion-App gibt es kein Teilen-Menü: Die Datei landet im Ordner „Downloads“ (Companion-App ab
+  2025.7.2) und wird von dort weitergeschickt. Eine andere
   Installation dieser App liest die Datei unter „Importieren …“ ein. Die Vorschau zeigt, was es dort schon gibt (gleicher Link,
   bei Gerichten ohne Link gleicher Titel): überspringen, ersetzen oder unter anderem Titel anlegen. Ein gleicher Titel mit
   anderem Link ist ein anderes Rezept und kommt als „Titel (2)“ dazu. Mit gehen Titel, Link, Kategorien, Notiz (abwählbar), Originaltext und Rezept,
