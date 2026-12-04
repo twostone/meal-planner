@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.2](https://github.com/twostone/meal-planner/compare/v0.24.1...v0.24.2) (2026-12-04)
+
+
+### Behoben
+
+* **einkauf:** Einkaufsliste lässt sich wieder scrollen ([#120](https://github.com/twostone/meal-planner/issues/120)) ([030b8d1](https://github.com/twostone/meal-planner/commit/030b8d10e19f6b83ceb501d916dc9c845442f9eb))
+
 ## [0.24.1](https://github.com/twostone/meal-planner/compare/v0.24.0...v0.24.1) (2026-11-28)
 
 
