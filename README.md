@@ -137,8 +137,8 @@ Der Einkaufswagen erscheint, wenn Home Assistant mindestens eine **Todo-Liste** 
 Bring ist das die [Bring-Integration](https://www.home-assistant.io/integrations/bring/): Jede Bring-Liste wird dort zu
 einer Todo-Entität. Die App braucht keine eigenen Zugangsdaten, sie nutzt die Integration über Home Assistant.
 
-- Im Blatt wählt man die Ziel-Liste (die zuletzt genutzte ist vorbelegt, für alle Handys gleich) und per Chip die Gerichte
-  (Standard: alle noch nicht gekochten). Gerichte ohne Zutaten werden genannt, aber nicht berücksichtigt.
+- Im Blatt wählt man die Ziel-Liste (die zuletzt genutzte ist vorbelegt, für alle Handys gleich) und über den Knopf
+  „Gerichte“ die Gerichte (Standard: alle noch nicht gekochten). Gerichte ohne Zutaten werden genannt, aber nicht berücksichtigt.
 - Gleiche Zutaten (ohne Groß-/Kleinschreibung) werden zu einem Artikel; Mengen gleicher Einheit werden addiert, andere
   Einheiten mit „+“ angehängt („400 g + 1 Dose“). Ähnliche Namen („Knoblauch“, „Knoblauchzehe“) bleiben getrennt.
 - Der Hinweis einer Zutat kommt in die Beschreibung („Macadamia, 50 g“) und trennt Einträge: „Nüsse (Macadamia)“ und

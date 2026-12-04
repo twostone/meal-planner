@@ -19,6 +19,7 @@
   let sending = $state(false);
   let result = $state("");
   let loadSeq = 0;
+  let picker = $state<HTMLDialogElement>();
 
   const list = $derived(lists.find((l) => l.entity_id === listId) ?? null);
   const withRecipe = $derived(data?.entries.filter((e) => e.has_recipe) ?? []);
@@ -124,13 +125,37 @@
 
   {#if data}
     {#if withRecipe.length}
-      <div class="chips scroll-chips" role="group" aria-label="Gerichte für die Einkaufsliste">
-        {#each withRecipe as e (e.entry_id)}
-          <button type="button" class="tagchip" aria-pressed={chosen?.includes(e.entry_id) ?? false} onclick={() => toggleEntry(e.entry_id)}>
-            {e.title}
-          </button>
-        {/each}
-      </div>
+      <button type="button" class="picker" aria-haspopup="dialog" onclick={() => picker?.showModal()}>
+        <span>Gerichte</span>
+        <span class="picker-value">{withRecipe.filter((e) => chosen?.includes(e.entry_id)).length} von {withRecipe.length}</span>
+        <Icon name="chevron-down" size={20} />
+      </button>
+      <!-- A second native dialog above the sheet: a row of chips could not be scrolled sideways with a mouse. -->
+      <dialog
+        bind:this={picker}
+        aria-labelledby="dish-picker-title"
+        onclick={(e) => {
+          if (e.target === picker) picker?.close();
+        }}
+      >
+        <div class="sheet">
+          <h2 id="dish-picker-title">Gerichte</h2>
+          <ul class="rows shop-items">
+            {#each withRecipe as e (e.entry_id)}
+              {@const on = chosen?.includes(e.entry_id) ?? false}
+              <li>
+                <button type="button" class="row shop-item" class:off={!on} role="checkbox" aria-checked={on} onclick={() => toggleEntry(e.entry_id)}>
+                  <span class="check" aria-hidden="true"><span class="box">{#if on}<Icon name="check" size={16} />{/if}</span></span>
+                  <span class="shop-text"><span class="shop-name">{e.title}</span></span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+          <div class="sticky-actions">
+            <button type="button" class="btn primary wide" onclick={() => picker?.close()}>Fertig</button>
+          </div>
+        </div>
+      </dialog>
     {/if}
     {#if withoutRecipe.length}
       <p class="field-hint">Ohne Zutaten: {withoutRecipe.map((e) => e.title).join(", ")}</p>
