@@ -689,6 +689,11 @@ dialog::backdrop {
   flex-direction: column;
   gap: 12px;
 }
+/* The sheet scrolls, its parts must not shrink: a part with overflow: hidden (the shopping list) would otherwise be
+   squeezed to the sheet's height and clip its rows, leaving nothing to scroll. */
+.sheet > * {
+  flex-shrink: 0;
+}
 .sheet h2 {
   margin: 0;
   font-family: var(--display);
