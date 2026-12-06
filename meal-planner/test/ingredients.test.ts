@@ -105,13 +105,15 @@ test("migration from v11 adds the ingredient table and keeps recipes", async () 
     const first = openDb(file);
     const dish = createRepo(first).createDish({ title: "Suppe" });
     createRepo(first).setRecipe(dish.id, recipe(ing("Salz")));
+    first.exec("ALTER TABLE dish DROP COLUMN work_minutes");
+    first.exec("ALTER TABLE dish DROP COLUMN total_minutes");
     first.exec("DROP TABLE ingredient_category");
     first.exec("DROP TABLE ingredient");
     first.exec("PRAGMA user_version = 11");
     first.close();
 
     const db = openDb(file);
-    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 13);
+    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 14);
     const repo = createRepo(db);
     assert.deepEqual(repo.listIngredients(), [{ key: "salz", name: "Salz", dishes: 1, pantry: false, category: null, category_pantry: false }]);
     assert.equal(repo.setIngredient("salz", { pantry: true }).pantry, true);
@@ -289,13 +291,15 @@ test("migration from v12 adds the category column and table, keeping pantry mark
     const repo = createRepo(first);
     repo.setRecipe(repo.createDish({ title: "Suppe" }).id, recipe(ing("Salz")));
     repo.setIngredient("salz", { pantry: true });
+    first.exec("ALTER TABLE dish DROP COLUMN work_minutes");
+    first.exec("ALTER TABLE dish DROP COLUMN total_minutes");
     first.exec("DROP TABLE ingredient_category");
     first.exec("ALTER TABLE ingredient DROP COLUMN category");
     first.exec("PRAGMA user_version = 12");
     first.close();
 
     const db = openDb(file);
-    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 13);
+    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 14);
     const migrated = createRepo(db);
     assert.deepEqual(migrated.listIngredients(), [{ key: "salz", name: "Salz", dishes: 1, pantry: true, category: null, category_pantry: false }]);
     assert.equal(migrated.setIngredient("salz", { category: "Gewürz" }).category, "Gewürz");

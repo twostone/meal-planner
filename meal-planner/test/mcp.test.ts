@@ -148,6 +148,8 @@ test("recipe: set replaces everything, get returns steps and ingredients, source
   const set = await call(c, "set_recipe", {
     dish_id: dish.id,
     servings: 4,
+    work_minutes: 25,
+    total_minutes: 90,
     steps: ["## Vorbereiten", "Zwiebeln würfeln", " ", "Alles kochen"],
     ingredients: [
       { amount: 2, name: "Zwiebel", plural: "Zwiebeln", note: "rot", prep: "gewürfelt" },
@@ -162,12 +164,14 @@ test("recipe: set replaces everything, get returns steps and ingredients, source
 
   const got = (await call(c, "get_recipe", { dish_id: dish.id })).structuredContent!;
   assert.equal(got.servings, 4);
+  assert.deepEqual([got.work_minutes, got.total_minutes], [25, 90]);
   assert.equal(got.ingredients.length, 3);
   assert.deepEqual(got.ingredients[0], { section: null, amount: 2, amount_max: null, unit: null, name: "Zwiebel", plural: "Zwiebeln", note: "rot", prep: "gewürfelt" });
   assert.equal(got.source_text, undefined);
   assert.equal((await call(c, "get_recipe", { dish_id: dish.id, include_source: true })).structuredContent!.source_text, "Originaltext");
 
   assert.equal((await call(c, "set_recipe", { dish_id: dish.id, servings: 0 })).isError, true);
+  assert.equal((await call(c, "set_recipe", { dish_id: dish.id, work_minutes: 60, total_minutes: 30 })).isError, true);
   assert.equal((await call(c, "set_recipe", { dish_id: dish.id, ingredients: [{ amount: 2, unit: "cup", name: "Mehl" }] })).isError, true);
   assert.equal(repo.getRecipe(dish.id).servings, 4, "a refused recipe changes nothing");
   await call(c, "set_recipe", { dish_id: dish.id });

@@ -37,7 +37,7 @@ const recipe = (over: object = {}) => ({ servings: 4, instructions: "Erhitzen.\n
 test("a dish without recipe has an empty one", async () => {
   const { call } = setup();
   const d = (await call("POST", "/api/dishes", { title: "Suppe" })).json;
-  assert.deepEqual((await call("GET", `/api/dishes/${d.id}/recipe`)).json, { servings: null, instructions: null, ingredients: [], source_text: null, source_truncated: false });
+  assert.deepEqual((await call("GET", `/api/dishes/${d.id}/recipe`)).json, { servings: null, work_minutes: null, total_minutes: null, instructions: null, ingredients: [], source_text: null, source_truncated: false });
 });
 
 test("recipe columns never show up in the catalog or in plan entries", async () => {
@@ -73,7 +73,7 @@ test("an empty recipe clears it, empty strings become null", async () => {
   const d = (await call("POST", "/api/dishes", { title: "Suppe" })).json;
   await call("PUT", `/api/dishes/${d.id}/recipe`, recipe());
   const r = await call("PUT", `/api/dishes/${d.id}/recipe`, { servings: null, instructions: "", ingredients: [] });
-  assert.deepEqual(r.json, { servings: null, instructions: null, ingredients: [], source_text: null, source_truncated: false });
+  assert.deepEqual(r.json, { servings: null, work_minutes: null, total_minutes: null, instructions: null, ingredients: [], source_text: null, source_truncated: false });
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM dish_ingredient").get() as { n: number }).n, 0);
 });
 
@@ -150,10 +150,10 @@ test("migration v5 keeps dishes and adds the recipe tables", async () => {
     old.close();
 
     const db = openDb(file);
-    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 13);
+    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 14);
     const repo = createRepo(db);
     assert.deepEqual(repo.listDishes().map((d) => d.title), ["Linsensuppe"]);
-    assert.deepEqual(repo.getRecipe(1), { servings: null, instructions: null, ingredients: [], source_text: null, source_truncated: false });
+    assert.deepEqual(repo.getRecipe(1), { servings: null, work_minutes: null, total_minutes: null, instructions: null, ingredients: [], source_text: null, source_truncated: false });
     db.close();
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -189,6 +189,8 @@ test("migration v9 -> v11 adds prep and plural and keeps the ingredients", async
     const repo = createRepo(first);
     const d = repo.createDish({ title: "Suppe" });
     repo.setRecipe(d.id, { servings: null, instructions: null, ingredients: [{ section: null, amount: 1, amount_max: null, unit: null, name: "Zwiebel", note: "rot" }] });
+    first.exec("ALTER TABLE dish DROP COLUMN work_minutes");
+    first.exec("ALTER TABLE dish DROP COLUMN total_minutes");
     first.exec("DROP TABLE ingredient_category");
     first.exec("DROP TABLE ingredient");
     first.exec("ALTER TABLE dish_ingredient DROP COLUMN plural");
@@ -197,8 +199,50 @@ test("migration v9 -> v11 adds prep and plural and keeps the ingredients", async
     first.close();
 
     const db = openDb(file);
-    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 13);
+    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 14);
     assert.deepEqual(createRepo(db).getRecipe(d.id).ingredients.map((i) => [i.name, i.plural, i.note, i.prep, i.raw]), [["Zwiebel", null, "rot", null, "1 Zwiebel"]]);
+    db.close();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("times: saved with the recipe, work time not above total time, within a week", async () => {
+  const { call } = setup();
+  const d = (await call("POST", "/api/dishes", { title: "Pulled Pork" })).json;
+  const put = (over: object) => call("PUT", `/api/dishes/${d.id}/recipe`, recipe(over));
+  const r = await put({ work_minutes: 30, total_minutes: 720 });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.json.work_minutes, r.json.total_minutes], [30, 720]);
+  assert.equal((await put({ work_minutes: 60, total_minutes: 45 })).status, 400);
+  assert.equal((await put({ total_minutes: 0 })).status, 400);
+  assert.equal((await put({ total_minutes: 7 * 24 * 60 + 1 })).status, 400);
+  assert.equal((await put({ work_minutes: 12.5 })).status, 400);
+  // An older client sends no times: they are removed like the rest of the replaced recipe.
+  const old = await put({});
+  assert.deepEqual([old.json.work_minutes, old.json.total_minutes], [null, null]);
+  // Times alone are a recipe.
+  const only = await call("PUT", `/api/dishes/${d.id}/recipe`, { servings: null, instructions: null, ingredients: [], total_minutes: 20 });
+  assert.equal(only.json.total_minutes, 20);
+});
+
+test("migration v14 keeps the recipe and adds empty times", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "mp-mig-"));
+  try {
+    const file = path.join(dir, "v13.db");
+    const first = openDb(file);
+    const repo = createRepo(first);
+    const d = repo.createDish({ title: "Suppe" });
+    repo.setRecipe(d.id, { servings: 2, instructions: "Kochen.", ingredients: [] });
+    first.exec("ALTER TABLE dish DROP COLUMN work_minutes");
+    first.exec("ALTER TABLE dish DROP COLUMN total_minutes");
+    first.exec("PRAGMA user_version = 13");
+    first.close();
+
+    const db = openDb(file);
+    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 14);
+    const r = createRepo(db).getRecipe(d.id);
+    assert.deepEqual([r.servings, r.instructions, r.work_minutes, r.total_minutes], [2, "Kochen.", null, null]);
     db.close();
   } finally {
     await rm(dir, { recursive: true, force: true });

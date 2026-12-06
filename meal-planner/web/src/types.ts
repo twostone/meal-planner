@@ -64,6 +64,8 @@ export type Ingredient = {
 };
 export type Recipe = {
   servings: number | null;
+  work_minutes: number | null; // active work
+  total_minutes: number | null; // including waiting (marinating, resting, baking)
   instructions: string | null;
   ingredients: Ingredient[];
   source_text: string | null; // the recipe as found at the link, unchanged
@@ -72,8 +74,13 @@ export type Recipe = {
 // Same list as UNITS in the server's repo.ts. Counted things ("1 Zwiebel") have no unit.
 export const UNITS = ["g", "kg", "ml", "l", "EL", "TL", "Prise", "Zehe", "Bund", "Dose", "Packung", "Becher", "Scheibe", "Handvoll"];
 // What PUT …/recipe (and a new dish) takes; raw null = built by the server from amount, unit and name.
-export type RecipeInput = Pick<Recipe, "servings" | "instructions"> & { ingredients: (Omit<Ingredient, "raw"> & { raw: string | null })[] };
-export type RecipeDraft = Pick<Recipe, "servings" | "instructions"> & { ingredients: (Ingredient & { verified: boolean })[] };
+export type RecipeInput = Pick<Recipe, "servings" | "work_minutes" | "total_minutes" | "instructions"> & { ingredients: (Omit<Ingredient, "raw"> & { raw: string | null })[] };
+// *_estimated: the AI found no such time in the text and estimated it.
+export type RecipeDraft = Pick<Recipe, "servings" | "work_minutes" | "total_minutes" | "instructions"> & {
+  work_estimated: boolean;
+  total_estimated: boolean;
+  ingredients: (Ingredient & { verified: boolean })[];
+};
 // image: an AI task in Home Assistant can generate images ("Bild erzeugen").
 export type AiStatus = { ai: boolean; reason: string | null; image: boolean };
 export type Checks = { ingredients: number[]; steps: number[] }; // ticked in cook mode (positions)

@@ -6,7 +6,7 @@ import path from "node:path";
 import { createApp } from "../src/app.ts";
 import { openDb } from "../src/db.ts";
 import { ImageStore } from "../src/images.ts";
-import { createPreviewService, MAX_SOURCE_CHARS, type PreviewResult } from "../src/preview.ts";
+import { createPreviewService, durationMinutes, MAX_SOURCE_CHARS, type PreviewResult } from "../src/preview.ts";
 import { createRepo } from "../src/repo.ts";
 import type { Fetched } from "../src/safe-fetch.ts";
 
@@ -55,6 +55,25 @@ test("source: schema.org recipe gives ingredient lines, a blank line, then the s
   // a recipe without ingredients and steps: nothing to keep (the caption is the fallback)
   assert.equal((await preview(ld({}))).sourceText, null);
   assert.equal((await preview(ld({}) + og('Kim auf Instagram: &quot;Eier braten&quot;'))).sourceText, "Eier braten");
+});
+
+test("source: schema.org times end the text as one line with schema.org's labels; broken or zero ones are left out", async () => {
+  const ld = (r: object) => `<script type="application/ld+json">${JSON.stringify({ "@type": "Recipe", name: "Brot", recipeIngredient: ["500 g Mehl"], ...r })}</script>`;
+  const a = await preview(ld({ prepTime: "PT20M", cookTime: "PT1H", totalTime: "P1DT1H20M" }));
+  assert.equal(a.sourceText, "500 g Mehl\n\nVorbereitungszeit: 20 Min. · Koch-/Backzeit: 1 Std. · Gesamtzeit: 25 Std. 20 Min.");
+  const b = await preview(ld({ prepTime: "20 Minuten", cookTime: "PT0M", totalTime: "pt90m" }));
+  assert.equal(b.sourceText, "500 g Mehl\n\nGesamtzeit: 1 Std. 30 Min.");
+  // Times alone are no recipe.
+  assert.equal((await preview(ld({ recipeIngredient: [], totalTime: "PT1H" }))).sourceText, null);
+});
+
+test("durationMinutes: ISO 8601 durations of days, hours, minutes and seconds; anything else is null", () => {
+  assert.equal(durationMinutes("PT45M"), 45);
+  assert.equal(durationMinutes("PT1H30M"), 90);
+  assert.equal(durationMinutes("P1D"), 1440);
+  assert.equal(durationMinutes("PT0.5H"), 30);
+  assert.equal(durationMinutes("PT90S"), 2);
+  for (const v of ["", "P", "PT", "45", "PT0M", "P1W", "PT-5M", 45, null]) assert.equal(durationMinutes(v), null, String(v));
 });
 
 test("source: WP Recipe Maker ingredient groups put their headings in front of the JSON-LD lines", async () => {
@@ -159,6 +178,8 @@ test("migration v6 keeps recipes and adds the source columns", async () => {
     createRepo(first).createDish({ title: "Linsensuppe" });
     first.exec("ALTER TABLE dish_ingredient DROP COLUMN plural");
     first.exec("ALTER TABLE dish_ingredient DROP COLUMN prep");
+    first.exec("ALTER TABLE dish DROP COLUMN work_minutes");
+    first.exec("ALTER TABLE dish DROP COLUMN total_minutes");
     first.exec("DROP TABLE ingredient_category");
     first.exec("DROP TABLE ingredient");
     first.exec("DROP TABLE setting");
@@ -169,7 +190,7 @@ test("migration v6 keeps recipes and adds the source columns", async () => {
     first.close();
 
     const db = openDb(file);
-    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 13);
+    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 14);
     const repo = createRepo(db);
     assert.equal(repo.getRecipe(1).source_text, null);
     repo.setSource(1, "Text", false);

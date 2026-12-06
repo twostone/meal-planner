@@ -45,6 +45,9 @@ export type DishInput = {
 // The recipe columns (servings, instructions) are loaded on their own, never with the catalog.
 const DISH_COLS = "id, title, url, note, image, created_at";
 
+// Upper limit of a recipe's times: a week covers overnight marinating and long fermentation; more is a typo.
+export const MAX_RECIPE_MINUTES = 7 * 24 * 60;
+
 export const UNITS = ["g", "kg", "ml", "l", "EL", "TL", "Prise", "Zehe", "Bund", "Dose", "Packung", "Becher", "Scheibe", "Handvoll"] as const;
 
 export type Ingredient = {
@@ -60,11 +63,15 @@ export type Ingredient = {
 };
 export type RecipeInput = {
   servings: number | null;
+  work_minutes?: number | null; // active work; missing = none
+  total_minutes?: number | null; // including waiting (marinating, resting, baking); missing = none
   instructions: string | null; // one step per line
   ingredients: (Omit<Ingredient, "raw" | "prep" | "plural"> & { prep?: string | null; plural?: string | null; raw?: string | null })[];
 };
 // source_text: the recipe as found at the link, unchanged; only a fetch from the link writes it, never setRecipe.
-export type Recipe = Omit<RecipeInput, "ingredients"> & {
+export type Recipe = Omit<RecipeInput, "ingredients" | "work_minutes" | "total_minutes"> & {
+  work_minutes: number | null;
+  total_minutes: number | null;
   ingredients: Ingredient[];
   source_text: string | null;
   source_truncated: boolean; // the caption may have been cut off
@@ -335,7 +342,13 @@ export function createRepo(db: DatabaseSync) {
   function writeRecipe(dishId: number, recipe: RecipeInput): void {
     // The ticks of cook mode point at ingredient/step numbers, which change with the recipe.
     db.prepare("DELETE FROM cook_check WHERE entry_id IN (SELECT id FROM plan_entry WHERE dish_id = ?)").run(dishId);
-    db.prepare("UPDATE dish SET servings = ?, instructions = ? WHERE id = ?").run(recipe.servings, recipe.instructions, dishId);
+    db.prepare("UPDATE dish SET servings = ?, work_minutes = ?, total_minutes = ?, instructions = ? WHERE id = ?").run(
+      recipe.servings,
+      recipe.work_minutes ?? null,
+      recipe.total_minutes ?? null,
+      recipe.instructions,
+      dishId,
+    );
     writeIngredients(dishId, recipe.ingredients);
   }
 
@@ -366,8 +379,14 @@ export function createRepo(db: DatabaseSync) {
 
   const self = {
     getRecipe(dishId: number): Recipe {
-      const d = one<{ servings: number | null; instructions: string | null; source_text: string | null; source_truncated: number }>(
-        "SELECT servings, instructions, source_text, source_truncated FROM dish WHERE id = ?",
+      const d = one<{
+        servings: number | null;
+        work_minutes: number | null;
+        total_minutes: number | null;
+        instructions: string | null;
+        source_text: string | null;
+        source_truncated: number;
+      }>("SELECT servings, work_minutes, total_minutes, instructions, source_text, source_truncated FROM dish WHERE id = ?",
         dishId,
       );
       if (!d) throw new NotFoundError("dish");
@@ -377,6 +396,8 @@ export function createRepo(db: DatabaseSync) {
       );
       return {
         servings: d.servings,
+        work_minutes: d.work_minutes,
+        total_minutes: d.total_minutes,
         instructions: d.instructions,
         ingredients,
         source_text: d.source_text,
@@ -631,7 +652,7 @@ export function createRepo(db: DatabaseSync) {
       return ids.map((id) => {
         const d = getDish(id);
         const r = self.getRecipe(id);
-        const hasRecipe = r.servings !== null || !!r.instructions || r.ingredients.length > 0;
+        const hasRecipe = r.servings !== null || r.work_minutes !== null || r.total_minutes !== null || !!r.instructions || r.ingredients.length > 0;
         return {
           title: d.title,
           url: d.url,
@@ -639,7 +660,9 @@ export function createRepo(db: DatabaseSync) {
           tags: d.tags,
           source_text: r.source_text,
           source_truncated: r.source_truncated,
-          recipe: hasRecipe ? { servings: r.servings, instructions: r.instructions, ingredients: r.ingredients } : null,
+          recipe: hasRecipe
+            ? { servings: r.servings, work_minutes: r.work_minutes, total_minutes: r.total_minutes, instructions: r.instructions, ingredients: r.ingredients }
+            : null,
         };
       });
     },

@@ -3,7 +3,7 @@
   import * as api from "./api";
   import Icon from "./Icon.svelte";
   import { domain } from "./util";
-  import { groupBySection, ingredientExtra, ingredientText, stepGroups } from "./recipe";
+  import { fmtMinutes, groupBySection, ingredientExtra, ingredientText, stepGroups } from "./recipe";
   import { collectRecipe, formFrom, type RecipeForm } from "./recipe-form";
   import RecipeEditor from "./RecipeEditor.svelte";
   import Sheet from "./Sheet.svelte";
@@ -36,7 +36,9 @@
 
   const hasLink = $derived(!!dish?.url);
   // Structured part only: a recipe that has just the original text is still shown, not edited.
-  const isEmpty = (r: Recipe) => r.servings === null && !r.instructions && r.ingredients.length === 0;
+  const isEmpty = (r: Recipe) => r.servings === null && r.work_minutes === null && r.total_minutes === null && !r.instructions && r.ingredients.length === 0;
+  // Waiting (marinating, resting, baking) is what makes a dish need an early start; shown when both times are known.
+  const waitMinutes = $derived(recipe?.work_minutes != null && recipe?.total_minutes != null ? recipe.total_minutes - recipe.work_minutes : 0);
   const isBlank = (r: Recipe) => isEmpty(r) && !r.source_text;
   const stepSections = $derived(stepGroups(recipe?.instructions ?? null));
 
@@ -164,6 +166,9 @@
   {#if dish && !editing}
     <div class="dish-facts">
       {#if recipe?.servings != null}<span class="pill">{recipe.servings} {recipe.servings === 1 ? "Portion" : "Portionen"}</span>{/if}
+      {#if recipe?.work_minutes != null}<span class="pill">{fmtMinutes(recipe.work_minutes)} Arbeit</span>{/if}
+      {#if recipe?.total_minutes != null}<span class="pill">{fmtMinutes(recipe.total_minutes)} gesamt</span>{/if}
+      {#if waitMinutes > 0}<span class="pill">davon {fmtMinutes(waitMinutes)} Warten</span>{/if}
       {#each dish.tags as t (t)}<span class="pill">{t}</span>{/each}
       {#if dish.url}
         <a class="pill link" href={dish.url} target="_blank" rel="noopener noreferrer"><Icon name="link" size={14} />{domain(dish.url)}</a>

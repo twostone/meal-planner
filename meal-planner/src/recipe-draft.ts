@@ -1,4 +1,4 @@
-import { STEP_HEADING, UNITS } from "./repo.ts";
+import { MAX_RECIPE_MINUTES, STEP_HEADING, UNITS } from "./repo.ts";
 import { clip } from "./text.ts";
 import { convert, foreignUnit } from "./units.ts";
 
@@ -19,9 +19,27 @@ export type DraftIngredient = {
   // made up the line.
   verified: boolean;
 };
-export type RecipeDraft = { servings: number | null; instructions: string | null; ingredients: DraftIngredient[] };
+// A time without a quote found in the source text is the model's estimate (`*_estimated`); the user sees that before saving.
+export type RecipeDraft = {
+  servings: number | null;
+  work_minutes: number | null;
+  work_estimated: boolean;
+  total_minutes: number | null;
+  total_estimated: boolean;
+  instructions: string | null;
+  ingredients: DraftIngredient[];
+};
 // The fields of the ai_task structure (see ha-ai.ts). `ingredients` is a JSON array as text.
-export type RawDraft = { servings?: unknown; servings_quote?: unknown; ingredients?: unknown; instructions?: unknown };
+export type RawDraft = {
+  servings?: unknown;
+  servings_quote?: unknown;
+  work_minutes?: unknown;
+  work_quote?: unknown;
+  total_minutes?: unknown;
+  total_quote?: unknown;
+  ingredients?: unknown;
+  instructions?: unknown;
+};
 
 export class DraftError extends Error {}
 
@@ -137,5 +155,24 @@ export function buildDraft(raw: RawDraft, source: string): RecipeDraft {
     servings = raw.servings;
   }
 
-  return { servings, instructions: cleanInstructions(raw.instructions), ingredients };
+  const work = draftTime(raw.work_minutes, raw.work_quote, found);
+  const total = draftTime(raw.total_minutes, raw.total_quote, found);
+  // The API refuses more work than total time; the work time is the less reliable of the two.
+  if (work.minutes !== null && total.minutes !== null && work.minutes > total.minutes) work.minutes = null;
+
+  return {
+    servings,
+    work_minutes: work.minutes,
+    work_estimated: work.minutes !== null && work.estimated,
+    total_minutes: total.minutes,
+    total_estimated: total.minutes !== null && total.estimated,
+    instructions: cleanInstructions(raw.instructions),
+    ingredients,
+  };
+}
+
+// Unlike servings, a time is wanted even when the text has none: then the model estimates it, and the draft says so.
+function draftTime(value: unknown, quote: unknown, found: (s: string | null) => boolean): { minutes: number | null; estimated: boolean } {
+  const ok = typeof value === "number" && Number.isFinite(value) && value >= 1 && value <= MAX_RECIPE_MINUTES;
+  return { minutes: ok ? Math.round(value) : null, estimated: !found(str(quote, 200)) };
 }

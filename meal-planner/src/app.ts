@@ -13,7 +13,7 @@ import type { PreviewResult } from "./preview.ts";
 import { buildDraft, DraftError, MAX_INGREDIENTS } from "./recipe-draft.ts";
 import { aiItems, buildChanges } from "./ingredient-normalize.ts";
 import { FOREIGN_UNITS } from "./units.ts";
-import { ConflictError, InvalidInputError, NotFoundError, UNITS, type Entry, type Repo } from "./repo.ts";
+import { ConflictError, InvalidInputError, MAX_RECIPE_MINUTES, NotFoundError, UNITS, type Entry, type Repo } from "./repo.ts";
 import { buildShoppingList, MAX_SPEC_LENGTH, nameKey, type ShoppingItem } from "./shopping.ts";
 import { cleanAiTitles } from "./title-suggest.ts";
 
@@ -111,11 +111,19 @@ const ingredient = z
     message: "amount_max needs an amount and must not be smaller",
     path: ["amount_max"],
   });
-export const recipeBody = z.object({
-  servings: z.number().int().min(1).max(50).nullable(),
-  instructions: text(10000),
-  ingredients: z.array(ingredient).max(MAX_INGREDIENTS),
-});
+const minutes = z.number().int().min(1).max(MAX_RECIPE_MINUTES).nullable().optional(); // missing (older client) = none
+export const recipeBody = z
+  .object({
+    servings: z.number().int().min(1).max(50).nullable(),
+    work_minutes: minutes,
+    total_minutes: minutes,
+    instructions: text(10000),
+    ingredients: z.array(ingredient).max(MAX_INGREDIENTS),
+  })
+  .refine((v) => v.work_minutes == null || v.total_minutes == null || v.work_minutes <= v.total_minutes, {
+    message: "work_minutes must not exceed total_minutes",
+    path: ["work_minutes"],
+  });
 // Making the ingredients of one recipe uniform: the reviewed changes to apply (at most one per line).
 const normalizeApplyBody = z.object({
   changes: z
