@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.25.0](https://github.com/twostone/meal-planner/compare/v0.24.2...v0.25.0) (2026-12-06)
+
+
+### Neu
+
+* **rezept:** ungefähre Zubereitungszeit mit KI-Schätzung ([#123](https://github.com/twostone/meal-planner/issues/123)) ([26fad2a](https://github.com/twostone/meal-planner/commit/26fad2a09d5ad1bfc529a9a29dd35cd6d69d401c))
+
+
+### Behoben
+
+* **einkauf:** Gerichte in einem Popup statt in einer Chip-Zeile wählen ([#122](https://github.com/twostone/meal-planner/issues/122)) ([8f88477](https://github.com/twostone/meal-planner/commit/8f8847770af1821f88b8bedb99bc5d8ae7c6024c))
+
 ## [0.24.2](https://github.com/twostone/meal-planner/compare/v0.24.1...v0.24.2) (2026-12-04)
 
 
