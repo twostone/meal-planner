@@ -299,6 +299,14 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // The dishes of the shopping list are picked in a second dialog above the sheet.
+    name: "shopping-dishes",
+    run: async (page) => {
+      await page.getByRole("button", { name: "Einkaufen", exact: true }).click();
+      await page.getByRole("button", { name: /^Gerichte/ }).click();
+    },
+  },
+  {
     name: "dish",
     run: async (page) => {
       await pastaTitle(page).click();

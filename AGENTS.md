@@ -85,7 +85,7 @@ npm run build                     # Frontend nach dist/ (wird vom Server ausgeli
 npm run schema                    # docs/dish-export.schema.json neu erzeugen (nach Änderungen am Teilen-Format)
 DB_PATH=./data/dev.db PORT=8099 npm start
 npm run dev:web                   # Vite-Dev-Server, /api geht per Proxy an :8099
-npm run screenshot [-- [--dark] list periods catalog ingredients ingredient-dishes ingredient-category ingredient-split ingredient-rename dish dish-new dish-new-ai dish-new-ai-edit dish-move catalog-select import periods-move recipe cook shopping shopping-pantry toast-error] # nach npm run build: PNGs bei 390 px nach screenshots/
+npm run screenshot [-- [--dark] list periods catalog ingredients ingredient-dishes ingredient-category ingredient-split ingredient-rename dish dish-new dish-new-ai dish-new-ai-edit dish-move catalog-select import periods-move recipe cook shopping shopping-pantry shopping-dishes toast-error] # nach npm run build: PNGs bei 390 px nach screenshots/
 ```
 
 Vor jedem Commit: Tests, `tsc`, `check` und `build` müssen sauber durchlaufen (genau das prüft auch die CI). Bei Änderungen an
@@ -369,6 +369,9 @@ Vor jedem Commit: Tests, `tsc`, `check` und `build` müssen sauber durchlaufen (
   Das Bearbeiten-Blatt ist in Gruppen gegliedert (Titel/Link, Rezept-Karte, Notizen, Kategorien), „Speichern“ klebt unten,
   Entfernen/Löschen stehen als leise Textknöpfe darunter. Im Kochmodus klebt „Fertig“ unten; Zutaten und Schritte stehen dort
   je in einer Karte mit Trennlinien, ebenso die Artikel der Einkaufsliste (eine Karte statt einer pro Artikel).
+  Die Gerichte der Einkaufsliste wählt man in einem zweiten `<dialog>` über dem Blatt (Knopf „Gerichte“ mit „N von M“), nicht
+  mit Chips in einer Zeile: die ließ sich mit der Maus nicht seitwärts scrollen. Teile eines Blatts schrumpfen nicht
+  (`.sheet > *`), sonst quetscht ein Teil mit `overflow: hidden` seine Zeilen weg und das Blatt scrollt nicht.
   **Meldungen** sind ein Toast oben (`Toast.svelte`, `app.toast` mit `showError`/`showInfo`/`clearToast` in
   `store.svelte.ts`, nie `app.toast` direkt setzen): Fehler bleiben bis „OK“, Infos verschwinden nach `INFO_TOAST_MS`.
   Oben, weil unten Hinzufügen-Leiste, klebendes „Speichern“ und die Tastatur liegen. Ein offenes Blatt ist ein modales
