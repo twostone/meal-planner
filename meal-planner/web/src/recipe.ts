@@ -11,6 +11,13 @@ type Ingredient = {
 };
 
 // 1.5 -> "1,5" (German decimal comma, no trailing zeros)
+// "1 Std. 30 Min.", "45 Min."
+export function fmtMinutes(total: number): string {
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return [hours ? `${hours} Std.` : "", minutes ? `${minutes} Min.` : ""].filter(Boolean).join(" ");
+}
+
 export const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
 
 export const fmtAmount = (i: Pick<Ingredient, "amount" | "amount_max">) =>

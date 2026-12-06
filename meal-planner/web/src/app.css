@@ -1188,6 +1188,17 @@ details.source summary {
   font-weight: 600;
   color: var(--danger);
 }
+/* work and total time side by side: both are short numbers */
+.times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.estimate {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
 
 /* cook mode: full screen over the shell */
 .cook {

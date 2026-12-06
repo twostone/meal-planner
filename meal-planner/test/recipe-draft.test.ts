@@ -173,3 +173,27 @@ test("a collective line split into single ingredients: every part keeps the orig
     ["Pfeffer", "Salz & Pfeffer", true],
   ]);
 });
+
+test("times: a quote found in the text means stated, otherwise the draft marks them as estimated", () => {
+  const source = `${SOURCE}\n\nGesamtzeit: 45 Min.`;
+  const stated = buildDraft(raw({ total_minutes: 45, total_quote: "Gesamtzeit: 45 Min.", work_minutes: 20, work_quote: "" }), source);
+  assert.deepEqual(
+    [stated.total_minutes, stated.total_estimated, stated.work_minutes, stated.work_estimated],
+    [45, false, 20, true],
+  );
+  // A quote that is not in the text does not make a time stated.
+  assert.equal(buildDraft(raw({ total_minutes: 30, total_quote: "30 Minuten" }), SOURCE).total_estimated, true);
+  // No time: nothing to mark.
+  const none = buildDraft(raw(), SOURCE);
+  assert.deepEqual([none.work_minutes, none.work_estimated, none.total_minutes, none.total_estimated], [null, false, null, false]);
+});
+
+test("times: out of range or not a number is dropped, fractions rounded, work above total drops the work time", () => {
+  const d = (over: object) => buildDraft(raw(over), SOURCE);
+  assert.equal(d({ total_minutes: 0 }).total_minutes, null);
+  assert.equal(d({ total_minutes: 7 * 24 * 60 + 1 }).total_minutes, null);
+  assert.equal(d({ total_minutes: "45" }).total_minutes, null);
+  assert.equal(d({ total_minutes: 44.6 }).total_minutes, 45);
+  const over = d({ work_minutes: 60, total_minutes: 30 });
+  assert.deepEqual([over.work_minutes, over.work_estimated, over.total_minutes], [null, false, 30]);
+});

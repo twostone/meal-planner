@@ -5,7 +5,7 @@ import { entryEvent, planUpdatedEvent, type HaEventInput, type HaUser } from "./
 import { localToday } from "./ha-state.ts";
 import { logger } from "./log.ts";
 import { MAX_INGREDIENTS } from "./recipe-draft.ts";
-import { ConflictError, NotFoundError, instructionLines, UNITS, type Dish, type Entry, type Plan, type Repo } from "./repo.ts";
+import { ConflictError, MAX_RECIPE_MINUTES, NotFoundError, instructionLines, UNITS, type Dish, type Entry, type Plan, type Repo } from "./repo.ts";
 
 const log = logger("mcp");
 
@@ -107,6 +107,8 @@ const recipeOut = z.object({
   dish_id: z.number(),
   title: z.string(),
   servings: z.number().nullable(),
+  work_minutes: z.number().nullable().describe("active work time in minutes, rough"),
+  total_minutes: z.number().nullable().describe("time from start to serving in minutes, including waiting (marinating, resting, baking)"),
   steps: z.array(z.string()).describe('one step per item; an item "## Heading" starts a section of the steps'),
   ingredients: z.array(ingredientOut),
   source_text: z.string().nullable().optional().describe("the recipe as found at the link, unchanged (only on request)"),
@@ -229,7 +231,7 @@ export function registerTools(server: McpServer, deps: McpDeps, user: HaUser | n
     "get_recipe",
     {
       title: "Get recipe",
-      description: "The recipe of a dish: servings, steps and ingredients. With include_source also the original text from the link (can be long).",
+      description: "The recipe of a dish: servings, rough times, steps and ingredients. With include_source also the original text from the link (can be long).",
       inputSchema: z.object({ dish_id: z.number().int().positive(), include_source: z.boolean().default(false) }),
       outputSchema: recipeOut,
       annotations: readOnly,
@@ -242,6 +244,8 @@ export function registerTools(server: McpServer, deps: McpDeps, user: HaUser | n
           dish_id,
           title: dish.title,
           servings: r.servings,
+          work_minutes: r.work_minutes,
+          total_minutes: r.total_minutes,
           steps: instructionLines(r.instructions),
           ingredients: r.ingredients.map(({ raw: _raw, ...i }) => i),
           ...(include_source ? { source_text: r.source_text } : {}),
@@ -407,21 +411,25 @@ export function registerTools(server: McpServer, deps: McpDeps, user: HaUser | n
     {
       title: "Set recipe",
       description:
-        `Replaces the whole recipe of a dish (servings, steps, up to ${MAX_INGREDIENTS} ingredients); empty lists delete it. ` +
+        `Replaces the whole recipe of a dish (servings, times, steps, up to ${MAX_INGREDIENTS} ingredients); empty lists delete it. ` +
         "Read it first with get_recipe when changing only a part. Clears the cook-mode ticks of this dish.",
       inputSchema: z.object({
         dish_id: z.number().int().positive(),
         servings: z.number().int().nullable().optional().describe("1-50"),
+        work_minutes: z.number().int().nullable().optional().describe(`active work time in minutes, 1-${MAX_RECIPE_MINUTES}, not more than total_minutes`),
+        total_minutes: z.number().int().nullable().optional().describe(`time from start to serving in minutes including waiting, 1-${MAX_RECIPE_MINUTES}`),
         steps: z.array(z.string()).default([]).describe('one step per item; an item "## Heading" starts a section of the steps'),
         ingredients: z.array(ingredientIn).default([]),
       }),
       outputSchema: recipeOut,
       annotations: { ...write, destructiveHint: true, idempotentHint: true },
     },
-    async ({ dish_id, servings, steps, ingredients }) =>
+    async ({ dish_id, servings, work_minutes, total_minutes, steps, ingredients }) =>
       guarded(() => {
         const body = recipeBody.parse({
           servings: servings ?? null,
+          work_minutes: work_minutes ?? null,
+          total_minutes: total_minutes ?? null,
           instructions: steps.map((s) => s.trim()).filter(Boolean).join("\n"),
           ingredients: ingredients.map((i) => ({
             section: i.section ?? null,
@@ -440,6 +448,8 @@ export function registerTools(server: McpServer, deps: McpDeps, user: HaUser | n
           dish_id,
           title: dish.title,
           servings: r.servings,
+          work_minutes: r.work_minutes,
+          total_minutes: r.total_minutes,
           steps: instructionLines(r.instructions),
           ingredients: r.ingredients.map(({ raw: _raw, ...i }) => i),
         });

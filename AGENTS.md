@@ -126,7 +126,11 @@ Vor jedem Commit: Tests, `tsc`, `check` und `build` müssen sauber durchlaufen (
   `section`, `amount`/`amount_max`, `unit`, `name`, `plural`, `note`, `prep`, `raw`). `name` ist die Grundform (Singular),
   `plural` die Mehrzahl (höchstens 80 Zeichen, fehlt im PUT = keine). `note` ist die **Sorte** (kaufrelevant: rot,
   TK, Macadamia), `prep` die **Zubereitung** (gewürfelt, zimmerwarm, für den Einkauf egal); beide höchstens 200 Zeichen,
-  `prep` fehlt im PUT = keine (ältere Clients). `GET/PUT /api/dishes/:id/recipe`: PUT ersetzt alles in einer
+  `prep` fehlt im PUT = keine (ältere Clients). **Zubereitungszeit** (Migration v14): `dish.work_minutes` (aktive Arbeit)
+  und `dish.total_minutes` (Beginn bis Servieren inklusive Wartezeit), je 1 bis `MAX_RECIPE_MINUTES` (eine Woche, `repo.ts`),
+  Arbeitszeit nicht über Gesamtzeit (sonst 400), fehlt im PUT = keine. Die Wartezeit wird nur angezeigt (Gesamt minus
+  Arbeit, `RecipeSheet`), nicht gespeichert. Bewusst nicht: Filter nach Zeit, Startzeit-Berechnung (es gibt keine
+  Tageszuordnung), Zeiten im Kochmodus und in der Lovelace-Karte. `GET/PUT /api/dishes/:id/recipe`: PUT ersetzt alles in einer
   Transaktion (wie `setTags`), ein leeres Rezept löscht es. Höchstens 60 Zutaten. `unit` nur aus `UNITS` in `repo.ts`
   (wie `UNITS` in `web/src/types.ts`), **kein „Stück“**: Gezähltes hat `unit = null`. `raw` ist die Originalzeile und bleibt
   immer erhalten, bei Handeingabe wird sie aus Menge/Einheit/Name gebildet. Die Rezeptspalten kommen nie mit dem Katalog
@@ -146,7 +150,10 @@ Vor jedem Commit: Tests, `tsc`, `check` und `build` müssen sauber durchlaufen (
   „Zutaten erkennen“ (nie automatisch nach der Vorschau); vorhandene Eingaben ersetzt ein Entwurf erst nach zweitem Tippen.
   **Originaltext (Stufe 2):** `dish.source_text` (höchstens 10 000 Zeichen) und `source_truncated` sichern das Rezept so, wie es
   am Link steht, ohne LLM und ohne Deutung. Die Vorschau (`extractSource` in `preview.ts`, `sourceText`/`sourceTruncated` in
-  `POST /api/preview`) liefert schema.org-Zutatenzeilen, Leerzeile, Schritte, sonst die Instagram-Caption. Ein neues Gericht
+  `POST /api/preview`) liefert schema.org-Zutatenzeilen, Leerzeile, Schritte, Leerzeile, die Zeiten der Seite als eine Zeile
+  („Vorbereitungszeit: 20 Min. · Koch-/Backzeit: … · Gesamtzeit: …“, Bezeichnungen von schema.org `prepTime`/`cookTime`/
+  `totalTime`, ISO-8601-Dauer per `durationMinutes`, nur mit Zutaten oder Schritten), sonst die Instagram-Caption. Die
+  Zeile steht im Text, damit die KI die Zeiten mit Textstelle übernimmt statt sie zu schätzen. Ein neues Gericht
   aus dem Link nimmt den Text mit (`source_text` in `POST /api/dishes`), bei einem gespeicherten Gericht holt ihn nur
   `POST /api/dishes/:id/source` (Link neu abrufen; ohne Fund `{reason}` und nichts ändert sich; im UI „Rezept aus Link holen“
   mit zweiter Bestätigung, wenn schon ein Text da ist). Er kommt mit `GET /api/dishes/:id/recipe`, nie mit dem Katalog, und
@@ -162,7 +169,11 @@ Vor jedem Commit: Tests, `tsc`, `check` und `build` müssen sauber durchlaufen (
   Einträge `## …` in `steps`, damit `get_recipe` -> `set_recipe` sie behält. Abgleich mit der Quelle (ohne Leerzeichen, Aufzählungszeichen,
   Emojis, Doppelpunkte, Groß-/Kleinschreibung bleibt): `raw` und `section_raw` (die Zwischenüberschrift im Original, `section` ist übersetzt) müssen wörtlich im Text stehen, sonst
   `verified: false` (im Editor rot markiert, bis man die Zeile ändert); `servings` gilt nur mit `servings_quote`, die im Text
-  steht, und mit mindestens einer Zutat. Weggelassene Zeilen lassen sich nicht automatisch prüfen: Der Editor zeigt den
+  steht, und mit mindestens einer Zutat. **Zeiten** (06.12.2026) sind die bewusste Ausnahme von „nichts erfinden“: Fehlen
+  sie im Text, schätzt das Modell `work_minutes`/`total_minutes`. Mit `work_quote`/`total_quote`, die im Text steht, gilt
+  die Zeit als genannt, sonst setzt `buildDraft` `work_estimated`/`total_estimated` (eine Regel im Code, kein Urteil des
+  Modells über sich selbst); Arbeitszeit über Gesamtzeit verwirft die Arbeitszeit. Der Editor zeigt „≈ von der KI
+  geschätzt“, solange das Feld den Schätzwert enthält; gespeichert wird keine Markierung (am 06.12.2026 so entschieden). Weggelassene Zeilen lassen sich nicht automatisch prüfen: Der Editor zeigt den
   Originaltext im Entwurf aufgeklappt. `GET /api/recipe/status` (`{ai, reason}`: `disabled`, `no_entity`, `unreachable`)
   steuert, ob die UI den Knopf zeigt. Ohne Token ist `ai` nicht gesetzt: die Entwurfsroute gibt es dann nicht. Ablauf: 45 s
   Zeitlimit, kein Wiederholen, höchstens 2 parallele Entwürfe, Fehler -> 502 `ai failed` und im UI „Von Hand eintragen“.
@@ -780,7 +791,9 @@ Rezept-Text einfügen und per KI zerlegen sowie Portionen umrechnen (beides am 1
   offen ist, ob das Modell vorhandene Namen wiederverwendet, Sorte und Zubereitung sauber trennt und englische Einheiten
   unverändert lässt (Phase 0 in `docs/plan-zutaten.md`). `cup` gilt als US-Cup (AU 250 ml, UK 284 ml weichen ab), die
   Dichten in `units.ts` (King Arthur, ±20 % je nach Füllweise) sind nicht nachgewogen. Ebenso `NORMALIZE_PROMPT`: offen, ob
-  das Modell Verschiedenes zusammenlegt (Sahne/Schmand) und ob die Plurale stimmen.
+  das Modell Verschiedenes zusammenlegt (Sahne/Schmand) und ob die Plurale stimmen. Ebenso die Zeiten: offen, wie gut das
+  Modell Arbeits- und Gesamtzeit schätzt (Erwartung: Arbeitszeit eher zu knapp), ob es genannte Zeiten mit Textstelle
+  zurückgibt und ob Chefkoch & Co. `prepTime`/`totalTime` überhaupt liefern (nur gegen lokale Testseiten geprüft).
 - Das KI-Bild (`image()` in `ha-ai.ts`) ist **nur gegen einen Fake-Server getestet**: offen sind die Antwortform von
   `generate_image` über die REST-API (erwartet: `service_response.url`), ob `http://homeassistant:8123` aus dem Container
   erreichbar ist (bei HA mit eigenem SSL-Zertifikat auf 8123 nicht), ob der signierte Pfad dort ohne Token gilt, die

@@ -32,6 +32,10 @@ dieselbe Liste.
   Dabei vereinheitlicht die KI die Zutaten: Name in der Grundform („Zwiebel“) mit Mehrzahl („Zwiebeln“), Sorte („rot“) und Zubereitung
   („gewürfelt“) in eigenen Feldern, schon verwendete Namen werden wiederverwendet. Englische Einheiten rechnet die App
   um (1 cup Mehl → 120 g, 1 cup Milch → 235 ml, US-Maße).
+- Zubereitungszeit: Arbeitszeit und Gesamtzeit (inklusive Marinieren, Gehen, Backen) in Minuten, beide optional. Die
+  Rezeptansicht zeigt daraus auch die Wartezeit, damit man sieht, ob ein Gericht früh oder am Vortag beginnen muss.
+  Beim Erkennen übernimmt die KI Zeiten aus dem Text (Rezeptseiten liefern sie oft mit); fehlen sie, schätzt sie die KI.
+  Eine Schätzung steht im Entwurf als „≈ von der KI geschätzt“ dabei, nach dem Speichern gilt sie als eigene Angabe.
 - Die Suche im Katalog findet Gerichte auch über ihre Zutaten („Zucchini“ zeigt alle Gerichte mit Zucchini im Rezept,
   „Zwiebeln“ findet auch „Zwiebel“) und schlägt beim Tippen die vorhandenen Zutaten vor.
 - „Zutaten vereinheitlichen“ in der Rezeptansicht gleicht die Zutaten eines gespeicherten Rezepts auf dieselbe Weise an.

@@ -98,6 +98,9 @@ const MIGRATIONS = [
   // be pantry as a whole (key = nameKey of the category): its ingredients are then always at home too.
   `ALTER TABLE ingredient ADD COLUMN category TEXT;
   CREATE TABLE ingredient_category (key TEXT PRIMARY KEY, pantry INTEGER NOT NULL DEFAULT 0) STRICT;`,
+  // v14: rough preparation time in minutes: active work and the total including waiting (marinating, resting, baking)
+  `ALTER TABLE dish ADD COLUMN work_minutes INTEGER;
+  ALTER TABLE dish ADD COLUMN total_minutes INTEGER;`,
 ];
 
 function migrate(db: DatabaseSync): void {

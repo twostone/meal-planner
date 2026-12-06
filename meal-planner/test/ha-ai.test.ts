@@ -54,7 +54,7 @@ test("generate: posts the task with token and returns service_response.data", as
     assert.equal(s.url, "/core/api/services/ai_task/generate_data?return_response");
     assert.equal(s.auth, "Bearer tok");
     assert.ok(s.body.instructions.startsWith(PROMPT) && s.body.instructions.endsWith("2 Eier"));
-    assert.deepEqual(Object.keys(s.body.structure), ["servings", "servings_quote", "ingredients", "instructions"]);
+    assert.deepEqual(Object.keys(s.body.structure), ["servings", "servings_quote", "work_minutes", "work_quote", "total_minutes", "total_quote", "ingredients", "instructions"]);
     assert.equal("entity_id" in s.body, false, "the preferred AI task entity is used");
   } finally {
     f.close();

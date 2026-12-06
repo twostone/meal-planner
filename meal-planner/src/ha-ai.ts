@@ -56,6 +56,11 @@ Regeln:
 - Sprache: name, plural, note, prep, section und instructions immer auf Deutsch. Englische oder andere Texte übersetzen.
   Nur raw und section_raw bleiben im Originalwortlaut.
 - servings nur, wenn eine Portionszahl im Text steht. servings_quote ist dann die exakte Textstelle, sonst beides leer.
+- Zeiten in Minuten, die einzige Ausnahme von "Nichts erfinden": total_minutes ist die Gesamtzeit vom Beginn bis zum
+  Servieren, inklusive Wartezeiten (Marinieren, Gehen, Ruhen, Backen, über Nacht). work_minutes ist die Zeit, in der man
+  aktiv arbeitet (Schneiden, Rühren, Anbraten), nie mehr als total_minutes. Steht eine Zeit im Text, sie übernehmen
+  (eine "Vorbereitungszeit" gilt als Arbeitszeit) und die exakte Textstelle in work_quote bzw. total_quote angeben.
+  Steht sie nicht im Text, aus Zutaten und Schritten realistisch schätzen und die Textstelle leer lassen.
 - Einheit nur aus dieser Liste: ${[...UNITS, ...FOREIGN_UNITS].join(", ")}.
   Englische Einheiten (cup, tbsp, tsp, oz, fl oz, lb) unverändert angeben, nicht selbst umrechnen.
   Gezählte Dinge ohne Einheit ("1 Zwiebel"): unit = null. Passt sonst keine Einheit, unit = null und den Rest in note.
@@ -133,6 +138,10 @@ export function imagePrompt(title: string, ingredients: string[]): string {
 const STRUCTURE = {
   servings: { description: "Anzahl Portionen, nur wenn im Text genannt", required: false, selector: { number: {} } },
   servings_quote: { description: "Exakte Textstelle der Portionsangabe", required: false, selector: { text: {} } },
+  work_minutes: { description: "Arbeitszeit in Minuten (aktiv), genannt oder geschätzt", required: false, selector: { number: {} } },
+  work_quote: { description: "Exakte Textstelle der Arbeitszeit, leer wenn geschätzt", required: false, selector: { text: {} } },
+  total_minutes: { description: "Gesamtzeit in Minuten inkl. Wartezeiten, genannt oder geschätzt", required: false, selector: { number: {} } },
+  total_quote: { description: "Exakte Textstelle der Gesamtzeit, leer wenn geschätzt", required: false, selector: { text: {} } },
   ingredients: { description: "JSON-Array der Zutaten", required: true, selector: { text: {} } },
   instructions: { description: "Zubereitungsschritte, ein Schritt pro Zeile", required: false, selector: { text: {} } },
 };

@@ -135,6 +135,8 @@ test("migration v7 keeps entries and adds the ticks table", async () => {
     repo.addEntry(plan.id, { title: "Suppe" });
     first.exec("ALTER TABLE dish_ingredient DROP COLUMN plural");
     first.exec("ALTER TABLE dish_ingredient DROP COLUMN prep");
+    first.exec("ALTER TABLE dish DROP COLUMN work_minutes");
+    first.exec("ALTER TABLE dish DROP COLUMN total_minutes");
     first.exec("DROP TABLE ingredient_category");
     first.exec("DROP TABLE ingredient");
     first.exec("DROP TABLE setting");
@@ -143,7 +145,7 @@ test("migration v7 keeps entries and adds the ticks table", async () => {
     first.close();
 
     const db = openDb(file);
-    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 13);
+    assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 14);
     const r = createRepo(db);
     assert.deepEqual(r.getChecks(plan.id).entries.map((e) => e.checks), [{ ingredients: [], steps: [] }]);
     db.close();

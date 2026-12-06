@@ -166,7 +166,38 @@ function withGroupHeadings(ingredients: string[], groups: { name: string | null;
   return groups.flatMap((g) => [...(g.name ? [g.name] : []), ...ingredients.slice(i, (i += g.count))]);
 }
 
-// The recipe as plain text, so it survives the page: ingredient lines, a blank line, the steps.
+// schema.org times as ISO 8601 durations ("PT1H30M", "P1DT2H"). Hand-written: Temporal.Duration is not in Node 24
+// without a flag, and a library for one regex is not worth it. Weeks, years and months do not occur in recipes.
+const ISO_DURATION = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i;
+export function durationMinutes(v: unknown): number | null {
+  const m = typeof v === "string" ? ISO_DURATION.exec(v.trim()) : null;
+  if (!m) return null;
+  const [days, hours, minutes, seconds] = m.slice(1).map((x) => Number(x ?? 0));
+  const total = Math.round(days! * 24 * 60 + hours! * 60 + minutes! + seconds! / 60);
+  return total > 0 ? total : null;
+}
+
+export function formatMinutes(total: number): string {
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return [hours ? `${hours} Std.` : "", minutes ? `${minutes} Min.` : ""].filter(Boolean).join(" ");
+}
+
+// The times of the page as one line of the source text, so the model finds them there and quotes them (ha-ai.ts).
+// The labels are schema.org's: what counts as work time is the model's call, not ours.
+const TIME_LABELS = [
+  ["prepTime", "Vorbereitungszeit"],
+  ["cookTime", "Koch-/Backzeit"],
+  ["totalTime", "Gesamtzeit"],
+] as const;
+function recipeTimes(recipe: Record<string, unknown>): string {
+  return TIME_LABELS.flatMap(([key, label]) => {
+    const minutes = durationMinutes(recipe[key]);
+    return minutes ? [`${label}: ${formatMinutes(minutes)}`] : [];
+  }).join(" · ");
+}
+
+// The recipe as plain text, so it survives the page: ingredient lines, a blank line, the steps, a blank line, the times.
 // Sources: a schema.org recipe, else an Instagram caption (og:title is `<Name> auf Instagram: "<caption>"`,
 // the closing quote is missing when Instagram cut the caption). No LLM, nothing is interpreted.
 function extractSource(recipe: Record<string, unknown> | null, ogTitle: string | undefined, html: string): Source | null {
@@ -177,6 +208,7 @@ function extractSource(recipe: Record<string, unknown> | null, ogTitle: string |
     const ingredients = (Array.isArray(raw) ? raw : []).filter((x): x is string => typeof x === "string").map(oneLine).filter(Boolean);
     const steps = recipeSteps(recipe.recipeInstructions);
     text = [withGroupHeadings(ingredients, ingredientGroups(html)).join("\n"), steps.join("\n")].filter(Boolean).join("\n\n");
+    if (text) text = [text, recipeTimes(recipe)].filter(Boolean).join("\n\n");
   }
   if (!text && ogTitle) {
     const decoded = decodeEntities(ogTitle).replace(/\r\n?/g, "\n");

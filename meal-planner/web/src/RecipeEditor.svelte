@@ -16,6 +16,18 @@
   Portionen (optional)
   <input type="text" inputmode="numeric" placeholder="z. B. 4" maxlength="2" bind:value={form.servings} autocomplete="off" />
 </label>
+<div class="times">
+  <label>
+    Arbeitszeit (Min.)
+    <input type="text" inputmode="numeric" placeholder="z. B. 20" maxlength="5" bind:value={form.work} autocomplete="off" />
+    {#if form.workEstimate !== null && form.work === form.workEstimate}<small class="estimate">≈ von der KI geschätzt</small>{/if}
+  </label>
+  <label>
+    Gesamtzeit (Min.)
+    <input type="text" inputmode="numeric" placeholder="inkl. Warten" maxlength="5" bind:value={form.total} autocomplete="off" />
+    {#if form.totalEstimate !== null && form.total === form.totalEstimate}<small class="estimate">≈ von der KI geschätzt</small>{/if}
+  </label>
+</div>
 
 <fieldset class="ingredients">
   <legend>Zutaten</legend>

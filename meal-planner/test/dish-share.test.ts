@@ -21,6 +21,8 @@ function setup() {
 
 const recipe = {
   servings: 4,
+  work_minutes: 20,
+  total_minutes: 45,
   instructions: "Zwiebel würfeln\nAnbraten",
   ingredients: [{ section: null, amount: 2, amount_max: null, unit: null, name: "Zwiebel", plural: "Zwiebeln", note: "rot", prep: "gewürfelt", raw: "2 rote Zwiebeln, gewürfelt" }],
 };
@@ -70,6 +72,7 @@ test("export and import into an empty catalog carry recipe, tags, note and sourc
   assert.deepEqual(imp.json.needs_image, [{ id: curry.id, url: "https://example.org/curry" }]);
   const r = (await b.call("GET", `/api/dishes/${curry.id}/recipe`)).json;
   assert.equal(r.servings, 4);
+  assert.deepEqual([r.work_minutes, r.total_minutes], [20, 45]);
   assert.equal(r.source_text, "2 rote Zwiebeln");
   assert.deepEqual(r.ingredients, recipe.ingredients);
 });

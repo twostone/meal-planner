@@ -61,6 +61,8 @@ async function seed(base: string): Promise<{ pastaDishId: number }> {
   const pastaDishId = dishes.find((d) => d.title === "Spaghetti Carbonara")!.id;
   await call(base, "PUT", `dishes/${pastaDishId}/recipe`, {
     servings: 4,
+    work_minutes: 20,
+    total_minutes: 30,
     instructions: "## Nudeln\nWasser salzen und die Spaghetti kochen.\n## Soße\nSpeck in einer Pfanne auslassen.\nEier mit Käse verrühren und alles mischen.",
     ingredients: [
       { section: null, amount: 400, amount_max: null, unit: "g", name: "Spaghetti", note: null },
@@ -145,7 +147,7 @@ async function fakeNormalize(page: Page): Promise<void> {
 
 // A link whose page has a recipe text, and an AI task that turns it into a draft (no Home Assistant here).
 async function fakeLinkWithRecipe(page: Page): Promise<void> {
-  const sourceText = "Für 2 Personen\n500 g Kartoffeln\n2 rote Zwiebeln\n2 EL Olivenöl\n\nAlles schneiden.\nIm Ofen 40 Minuten rösten.";
+  const sourceText = "Für 2 Personen\n500 g Kartoffeln\n2 rote Zwiebeln\n2 EL Olivenöl\n\nAlles schneiden.\nIm Ofen 40 Minuten rösten.\n\nGesamtzeit: 55 Min.";
   await page.route("**/api/recipe/status", (r) => r.fulfill({ json: { ai: true, reason: null, image: false } }));
   await page.route("**/api/preview", (r) =>
     r.fulfill({ json: { title: "Ofengemüse", image: null, reason: null, titleSuggestions: ["Ofengemüse"], sourceText, sourceTruncated: false } }),
@@ -155,6 +157,11 @@ async function fakeLinkWithRecipe(page: Page): Promise<void> {
     r.fulfill({
       json: {
         servings: 2,
+        // The total time is in the text, the work time is the AI's estimate.
+        work_minutes: 15,
+        work_estimated: true,
+        total_minutes: 55,
+        total_estimated: false,
         instructions: "Alles schneiden.\nIm Ofen 40 Minuten rösten.",
         ingredients: [
           { section: null, amount: 500, amount_max: null, unit: "g", name: "Kartoffel", plural: "Kartoffeln", note: null, prep: null, raw: "500 g Kartoffeln", verified: true },
