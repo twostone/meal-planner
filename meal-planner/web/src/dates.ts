@@ -32,3 +32,11 @@ export function fmtDay(s: string): string {
 }
 
 export const fmtRange = (a: string, b: string) => `${fmtDay(a)} – ${fmtDay(b)}`;
+
+// Suggested start for a new list: the day after the latest list ends, never before today; no lists: next Saturday.
+export function nextPlanStart(plans: { end_date: string }[], today: string): string {
+  if (!plans.length) return nextSaturday(today);
+  const latestEnd = plans.reduce((max, p) => (p.end_date > max ? p.end_date : max), plans[0]!.end_date);
+  const dayAfter = addDays(latestEnd, 1);
+  return dayAfter > today ? dayAfter : today;
+}

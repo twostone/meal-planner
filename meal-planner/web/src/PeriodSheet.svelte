@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import { addDays, fmtRange, nextSaturday, today } from "./dates";
+  import { addDays, fmtRange, nextPlanStart, today } from "./dates";
   import Sheet from "./Sheet.svelte";
   import MovePanel from "./MovePanel.svelte";
   import { app, createPlan, deletePlan, moveOpenEntries, selectPlan, updatePlan } from "./store.svelte";
@@ -8,9 +8,10 @@
   import type { PlanSummary } from "./types";
   import { splitPlans } from "./util";
 
-  // New periods default to the coming Saturday through Friday, both editable.
-  let start = $state(nextSaturday());
-  let end = $state(addDays(nextSaturday(), 6));
+  // A new period follows on from the latest list (never before today) and lasts a week; both dates stay editable.
+  const suggestedStart = nextPlanStart(app.plans, today());
+  let start = $state(suggestedStart);
+  let end = $state(addDays(suggestedStart, 6));
   let confirmId = $state<number | null>(null);
   let creating = $state(app.plans.length === 0);
 
