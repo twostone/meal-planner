@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/twostone/meal-planner/compare/v0.25.0...v0.26.0) (2026-12-07)
+
+
+### Neu
+
+* **liste:** neuer Zeitraum knüpft an die letzte Liste an ([#125](https://github.com/twostone/meal-planner/issues/125)) ([91200b3](https://github.com/twostone/meal-planner/commit/91200b3b876d90cc6a3b83de79b5f50f54108d49))
+
 ## [0.25.0](https://github.com/twostone/meal-planner/compare/v0.24.2...v0.25.0) (2026-12-06)
 
 
