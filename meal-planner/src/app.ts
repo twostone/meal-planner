@@ -550,34 +550,37 @@ export function createApp(repo: Repo, opts: AppOptions = {}) {
 
     // Adds the chosen items one by one (the todo service takes one item per call) and stops at the first failure: the
     // rest would most likely fail the same way. Nothing is remembered about what was sent, only which list was used.
-    let sending = false;
+    // `progress` is set while a send is running (one at a time) and is polled by the sheet: a streamed answer would be
+    // compressed, and so probably held back, by the Home Assistant ingress.
+    let progress: { added: number; total: number } | null = null;
+    app.get("/api/shopping/progress", (c) => c.json({ progress }));
     app.post("/api/shopping/send", zValidator("json", shoppingSend), async (c) => {
       const body = c.req.valid("json");
-      if (sending) return c.json({ error: "busy" }, 429);
-      sending = true;
+      if (progress) return c.json({ error: "busy" }, 429);
+      const current = (progress = { added: 0, total: body.items.length });
       const t0 = performance.now();
       try {
         const status = await todo.status();
         const list = status.lists.find((l) => l.entity_id === body.list);
         if (!list) return status.reason === "unreachable" ? c.json({ error: "todo failed", reason: "unreachable" }, 502) : c.json({ error: "unknown list" }, 400);
         repo.setSetting("shopping_list_entity", list.entity_id);
-        let added = 0;
         let reason: string | null = null;
         for (const item of body.items) {
           try {
             await todo.add(list, item.name, item.spec || null);
-            added++;
+            current.added++;
           } catch (e) {
             if (!(e instanceof TodoError)) throw e;
             reason = e.reason;
             break;
           }
         }
+        const { added } = current;
         const ms = Math.round(performance.now() - t0);
         (reason ? log.warn : log.info)("shopping_sent", { list: list.entity_id, items: body.items.length, added, reason: reason ?? undefined, ms });
         return c.json({ added, failed: body.items.length - added, reason });
       } finally {
-        sending = false;
+        progress = null;
       }
     });
   }

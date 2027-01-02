@@ -10,6 +10,7 @@
   --line: #dce4d7;
   --field: #a3b39e;
   --green: #2f6b4f;
+  --green-track: #587d6a;
   --on-green: #ffffff;
   --green-soft: #e6ede1;
   --gold: #f2c14e;
@@ -37,6 +38,7 @@
     --line: #2b342f;
     --field: #5a6760;
     --green: #7cc49a;
+    --green-track: #5a8f70;
     --on-green: #0d1a12;
     --green-soft: #1e3127;
     --box: #75847b;
@@ -61,6 +63,7 @@
   --line: #2b342f;
   --field: #5a6760;
   --green: #7cc49a;
+  --green-track: #5a8f70;
   --on-green: #0d1a12;
   --green-soft: #1e3127;
   --box: #75847b;
@@ -1378,6 +1381,29 @@ a.btn {
 }
 
 /* shopping list */
+/* the send button while it sends: the fill grows over a paler track, the text is readable on both */
+.send-progress {
+  position: relative;
+  overflow: hidden;
+  background: var(--green-track);
+  color: var(--on-green);
+}
+.send-progress-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--green);
+  transform-origin: left;
+  transition: transform 0.4s ease-out;
+}
+.send-progress-text {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .send-progress-fill {
+    transition: none;
+  }
+}
 .shop-item {
   width: 100%;
   font: inherit;

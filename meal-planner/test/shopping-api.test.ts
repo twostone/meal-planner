@@ -72,6 +72,7 @@ test("without todo: status says disabled and the shopping routes do not exist", 
   assert.deepEqual((await call("GET", "/api/shopping/status")).json, { lists: [], selected: null, reason: "disabled" });
   assert.equal((await call("GET", `/api/plans/${p.id}/shopping`)).status, 404);
   assert.equal((await call("POST", "/api/shopping/send", { list: "todo.essen", items: [{ name: "x", spec: null }] })).status, 404);
+  assert.equal((await call("GET", "/api/shopping/progress")).status, 404);
 });
 
 test("shopping list: open entries by default, chosen entries on request, entries without recipe flagged", async () => {
@@ -145,6 +146,30 @@ test("send: stops at the first failure and reports the rest as failed", async ()
   const items = ["A", "B", "C"].map((name) => ({ name, spec: null }));
   assert.deepEqual((await call("POST", "/api/shopping/send", { list: "todo.essen", items })).json, { added: 1, failed: 2, reason: "timeout" });
   assert.deepEqual(todo.added.map((a) => a.name), ["A"]);
+});
+
+test("progress: counts while sending, is empty before, after success and after a failure", async () => {
+  const todo = fakeTodo({ failAt: 2 });
+  const { call } = setup(todo);
+  const progress = async () => (await call("GET", "/api/shopping/progress")).json.progress;
+  const settle = () => new Promise((ok) => setTimeout(ok, 10));
+  const send = (names: string[]) => call("POST", "/api/shopping/send", { list: "todo.essen", items: names.map((name) => ({ name, spec: null })) });
+  assert.equal(await progress(), null);
+
+  todo.hold();
+  const ok = send(["A", "B"]);
+  await settle();
+  assert.deepEqual(await progress(), { added: 0, total: 2 });
+  todo.go();
+  todo.hold(); // the next item waits again
+  await settle();
+  assert.deepEqual(await progress(), { added: 1, total: 2 });
+  todo.go();
+  assert.deepEqual((await ok).json, { added: 2, failed: 0, reason: null });
+  assert.equal(await progress(), null);
+
+  assert.equal((await send(["C"])).json.failed, 1);
+  assert.equal(await progress(), null);
 });
 
 test("send: validation, unknown list, unreachable Home Assistant, one send at a time", async () => {

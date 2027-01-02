@@ -85,7 +85,7 @@ npm run build                     # Frontend nach dist/ (wird vom Server ausgeli
 npm run schema                    # docs/dish-export.schema.json neu erzeugen (nach Änderungen am Teilen-Format)
 DB_PATH=./data/dev.db PORT=8099 npm start
 npm run dev:web                   # Vite-Dev-Server, /api geht per Proxy an :8099
-npm run screenshot [-- [--dark] list periods catalog ingredients ingredient-dishes ingredient-category ingredient-split ingredient-rename dish dish-new dish-new-ai dish-new-ai-edit dish-move catalog-select import periods-move recipe cook shopping shopping-pantry shopping-dishes toast-error] # nach npm run build: PNGs bei 390 px nach screenshots/
+npm run screenshot [-- [--dark] list periods catalog ingredients ingredient-dishes ingredient-category ingredient-split ingredient-rename dish dish-new dish-new-ai dish-new-ai-edit dish-move catalog-select import periods-move recipe cook shopping shopping-sending shopping-pantry shopping-dishes toast-error] # nach npm run build: PNGs bei 390 px nach screenshots/
 ```
 
 Vor jedem Commit: Tests, `tsc`, `check` und `build` müssen sauber durchlaufen (genau das prüft auch die CI). Bei Änderungen an
@@ -265,6 +265,10 @@ Vor jedem Commit: Tests, `tsc`, `check` und `build` müssen sauber durchlaufen (
   Liste trotzdem (`list_error`). `POST /api/shopping/send {list, items}` (höchstens 200, `name` ≤ 80, `spec` ≤ 200) prüft die
   Liste gegen HA, sendet nacheinander je ein `todo.add_item` und **bricht beim ersten Fehler ab** (`{added, failed, reason}`);
   höchstens ein Senden gleichzeitig (sonst 429). Es wird nicht gespeichert, was gesendet wurde, und kein HA-Event gefeuert.
+  **Fortschritt:** `GET /api/shopping/progress` (`{progress: {added, total} | null}`, nur im Speicher) sagt, wie weit das
+  laufende Senden ist; das Blatt fragt alle 500 ms und zeigt statt des Knopfs einen Balken, auch wenn es erst während des
+  Sendens geöffnet wird (der Server sendet nach dem Schließen weiter). Bewusst kein Streaming: der HA-Ingress komprimiert
+  gestreamte Text-Antworten, kleine Meldungen kämen vermutlich verspätet an.
   Fehler-Bodies von `add_item` kommen nicht ins Log (Bring wiederholt darin den Artikelnamen).
   **Vorrat:** Jeder Artikel hat `pantry` (aus dem Zutatenkatalog, über `nameKey(base)`, die Sorte zählt nicht). Das Blatt
   zeigt diese Artikel eingeklappt unter „Haben wir immer (N)“, nicht angehakt; `on_list` bleibt als Hinweis. `buildShoppingList`

@@ -16,6 +16,7 @@ import type {
   Recipe,
   RecipeDraft,
   RecipeInput,
+  SendProgress,
   SendResult,
   ShoppingList,
   ShoppingStatus,
@@ -144,6 +145,7 @@ export function getShopping(planId: number, entries: number[] | undefined, list:
 }
 export const sendShopping = (list: string, items: { name: string; spec: string | null }[]) =>
   request<SendResult>("POST", "api/shopping/send", { list, items });
+export const getShoppingProgress = async () => (await request<{ progress: SendProgress | null }>("GET", "api/shopping/progress")).progress;
 
 export const listPlans = () => request<PlanSummary[]>("GET", "api/plans");
 export const getPlan = (id: number) => request<PlanDetail>("GET", `api/plans/${id}`);

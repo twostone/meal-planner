@@ -150,6 +150,8 @@ einer Todo-Entität. Die App braucht keine eigenen Zugangsdaten, sie nutzt die I
   Hinweis, auch für „fein gehackt“; unerwünschte Einträge wählt man im Blatt vor dem Senden ab.
 - Die Menge landet in Bring als Spezifikation. Listen ohne Beschreibungsfeld (z. B. die eingebaute Einkaufsliste von Home
   Assistant) bekommen sie in Klammern hinter den Namen.
+- Beim Senden zeigt der Knopf, wie viele Artikel schon übertragen sind. Das Blatt darf man dabei schließen, gesendet wird
+  trotzdem weiter.
 - Was auf der Liste schon offen steht, ist abgewählt und markiert; vorhandene Einträge werden nie geändert.
 - Zutaten, die im Reiter „Zutaten“ als „haben wir immer“ markiert sind, stehen eingeklappt unter „Haben wir immer“ und
   sind abgewählt. Das gilt für den Namen, egal welche Sorte („Pfeffer“ deckt auch „Pfeffer (rosa)“).

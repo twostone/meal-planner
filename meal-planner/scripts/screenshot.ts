@@ -107,6 +107,7 @@ async function fakeShopping(page: Page): Promise<void> {
     { entity_id: "todo.drogerie", name: "Drogerie", description: true },
   ];
   await page.route("**/api/shopping/status", (r) => r.fulfill({ json: { lists, selected: "todo.essen", reason: null } }));
+  await page.route("**/api/shopping/progress", (r) => r.fulfill({ json: { progress: null } }));
   await page.route("**/api/plans/*/shopping?*", (r) =>
     r.fulfill({
       json: {
@@ -296,6 +297,15 @@ const SHOTS: Shot[] = [
       await page.getByRole("button", { name: "Einkaufen", exact: true }).click();
       await page.getByText("Haben wir immer (2)").click();
       await page.locator(".pantry-items li").last().scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    // The sheet opened while a send is running: the button is a progress bar.
+    name: "shopping-sending",
+    run: async (page) => {
+      await page.route("**/api/shopping/progress", (r) => r.fulfill({ json: { progress: { added: 5, total: 12 } } }));
+      await page.getByRole("button", { name: "Einkaufen", exact: true }).click();
+      await page.getByRole("progressbar").waitFor();
     },
   },
   {

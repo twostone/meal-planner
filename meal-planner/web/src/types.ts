@@ -103,6 +103,8 @@ export type ShoppingEntry = { entry_id: number; title: string; done: boolean; se
 // pantry: always at home (ingredient catalog), so the sheet starts with it unticked in a section of its own.
 export type ShoppingItem = { key: string; name: string; note: string | null; spec: string | null; sources: string[]; on_list: boolean; pantry: boolean };
 export type ShoppingList = { entries: ShoppingEntry[]; items: ShoppingItem[]; list_error: boolean };
+// The send that is running right now, from any phone; null = none.
+export type SendProgress = { added: number; total: number };
 export type SendResult = { added: number; failed: number; reason: string | null };
 
 // Making the ingredients of one recipe uniform (see RecipeSheet).

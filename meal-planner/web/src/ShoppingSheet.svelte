@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import * as api from "./api";
   import Icon from "./Icon.svelte";
   import Sheet from "./Sheet.svelte";
   import { app, showError } from "./store.svelte";
-  import type { ShoppingItem, ShoppingList, TodoList } from "./types";
+  import type { SendProgress, ShoppingItem, ShoppingList, TodoList } from "./types";
 
+  const PROGRESS_POLL_MS = 500;
   const planId = app.plan!.id;
 
   let lists = $state<TodoList[]>([]);
@@ -16,7 +17,9 @@
   // Keys of the items that will be sent. Items already on the to-do list and pantry items start unticked.
   let ticked = $state<string[]>([]);
   let loading = $state(true);
-  let sending = $state(false);
+  // Set while items are being sent, by this sheet or by a send that was already running when it was opened.
+  let progress = $state<SendProgress | null>(null);
+  let alive = true;
   let result = $state("");
   let loadSeq = 0;
   let picker = $state<HTMLDialogElement>();
@@ -59,7 +62,44 @@
 
   onMount(() => {
     start();
+    resumeProgress();
   });
+  onDestroy(() => {
+    alive = false;
+  });
+
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+  // Polls the running send until `isOver` (given what the server reports, null = no send). Only for display, so a
+  // failed poll is skipped: the next one follows shortly.
+  async function followProgress(isOver: (running: SendProgress | null) => boolean) {
+    while (alive) {
+      await wait(PROGRESS_POLL_MS);
+      try {
+        const running = await api.getShoppingProgress();
+        if (!alive || isOver(running)) return;
+        if (running) progress = running;
+      } catch {
+        if (isOver(progress)) return;
+      }
+    }
+  }
+
+  // The server goes on sending when the sheet is closed: opened again (or on another phone), it shows that send.
+  async function resumeProgress() {
+    try {
+      const running = await api.getShoppingProgress();
+      if (!running || progress || !alive) return;
+      progress = running;
+    } catch {
+      return; // only for display; a second send is refused by the server anyway
+    }
+    await followProgress((current) => current === null);
+    if (!alive) return;
+    await load();
+    progress = null;
+    result = "Senden beendet. Bitte prüfen, ob noch etwas angehakt ist.";
+  }
 
   function toggleEntry(id: number) {
     chosen = chosen?.includes(id) ? chosen.filter((c) => c !== id) : [...(chosen ?? []), id];
@@ -77,14 +117,19 @@
   }
 
   async function send() {
-    if (!list || !toSend.length) return;
-    sending = true;
+    if (!list || !toSend.length || progress) return;
+    const total = toSend.length;
+    let answered = false;
+    progress = { added: 0, total };
+    followProgress(() => answered);
     result = "";
     try {
       const r = await api.sendShopping(
         list.entity_id,
         toSend.map((i) => ({ name: i.name, spec: i.spec })),
       );
+      answered = true;
+      progress = { added: r.added, total };
       result = r.failed
         ? `${r.added} hinzugefügt, ${r.failed} nicht gesendet. Bitte später noch einmal versuchen.`
         : `${r.added} Artikel auf „${list.name}“ gesetzt.`;
@@ -93,7 +138,8 @@
     } catch (e) {
       showError(e);
     } finally {
-      sending = false;
+      answered = true;
+      progress = null;
     }
   }
 </script>
@@ -191,9 +237,25 @@
 
   {#if list}
     <div class="sticky-actions">
-      <button type="button" class="btn primary wide" disabled={sending || loading || !toSend.length} onclick={send}>
-        {sending ? "Sende …" : `${toSend.length} Artikel an „${list.name}“ senden`}
-      </button>
+      {#if progress}
+        <!-- Takes the place of the button; not inside it, because screen readers ignore roles within a button. -->
+        <div
+          class="btn wide send-progress"
+          role="progressbar"
+          aria-label="Artikel werden gesendet"
+          aria-valuemin="0"
+          aria-valuemax={progress.total}
+          aria-valuenow={progress.added}
+          aria-valuetext="{progress.added} von {progress.total} gesendet"
+        >
+          <span class="send-progress-fill" style:transform="scaleX({progress.added / progress.total})"></span>
+          <span class="send-progress-text">{progress.added} von {progress.total} gesendet</span>
+        </div>
+      {:else}
+        <button type="button" class="btn primary wide" disabled={loading || !toSend.length} onclick={send}>
+          {toSend.length} Artikel an „{list.name}“ senden
+        </button>
+      {/if}
     </div>
   {/if}
 </Sheet>
